@@ -4,6 +4,7 @@ from typing import TypedDict, List
 from langgraph.graph import StateGraph, END
 from langchain_core.messages import HumanMessage
 from langchain_openai import AzureChatOpenAI
+from config import get_config
 
 # 定义状态
 class RagState(TypedDict):
@@ -12,20 +13,15 @@ class RagState(TypedDict):
     intent: str
     answer: str
 
-# 配置 Azure OpenAI
-# AZURE_ENDPOINT = "test"
-# AZURE_API_KEY = "test"
-AZURE_DEPLOYMENT = "gpt-5-chat"
-API_VERSION = "2024-08-01-preview"
-
 def get_llm():
     """获取 Azure OpenAI LLM 实例"""
+    config = get_config()
     return AzureChatOpenAI(
-        azure_endpoint=AZURE_ENDPOINT,
-        azure_deployment=AZURE_DEPLOYMENT,
-        api_key=AZURE_API_KEY,
-        api_version=API_VERSION,
-        temperature=0.7
+        azure_endpoint=config.ai_foundry_gpt4_endpoint,
+        azure_deployment=config.ai_foundry_gpt4_deployment,
+        api_key=config.ai_foundry_gpt4_key,
+        api_version=config.ai_foundry_gpt4_api_version,
+        temperature=config.llm_temperature
     )
 
 # Agent 1: Supervisor (Retrieval)

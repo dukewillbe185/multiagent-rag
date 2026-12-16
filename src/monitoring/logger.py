@@ -20,6 +20,7 @@ from opencensus.stats import stats as stats_module
 from opencensus.stats import view as view_module
 from opencensus.tags import tag_map as tag_map_module
 from applicationinsights import TelemetryClient
+from applicationinsights.channel import TelemetryChannel, SynchronousQueue, SynchronousSender
 
 from config import get_config
 
@@ -38,7 +39,15 @@ def get_telemetry_client() -> TelemetryClient:
 
     if _telemetry_client is None:
         config = get_config()
-        _telemetry_client = TelemetryClient(config.app_insights_connection_string)
+        connection = dict(
+            part.split("=", 1)
+            for part in config.app_insights_connection_string.split(";")
+            if "=" in part
+        )
+        endpoint = connection.get("IngestionEndpoint", "").rstrip("/")
+        sender = SynchronousSender(f"{endpoint}/v2/track" if endpoint else None)
+        channel = TelemetryChannel(queue=SynchronousQueue(sender))
+        _telemetry_client = TelemetryClient(connection["InstrumentationKey"], channel)
 
     return _telemetry_client
 

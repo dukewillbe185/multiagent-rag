@@ -159,11 +159,9 @@ def search_documents(query: str, top_k: int = 5) -> list[dict]:
 def ask_rag(question: str) -> dict:
     """Answer a question using the full 4-agent multi-agent RAG workflow.
 
-    Runs the complete LangGraph pipeline instead of raw retrieval: a
-    guardrail agent first checks the question is safe and relevant to the
-    corpus; if it passes, a retrieval agent fetches supporting chunks, an
-    intent agent classifies what kind of question it is, and an answer
-    agent synthesizes a final answer grounded in the retrieved chunks. This
+    Runs the complete LangGraph pipeline. In current mode the guardrail
+    evaluates retrieved chunks. In previous mode it classifies the question
+    before search. If it passes, the intent and answer agents continue. This
     is the production entry point (`MultiAgentRAG.query`), so -- unlike
     `search_documents`, which just returns raw chunks for free -- this tool
     spends real LLM calls and returns a ready-to-read answer plus the

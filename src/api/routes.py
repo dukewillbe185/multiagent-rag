@@ -247,11 +247,11 @@ async def query_documents(request: QueryRequest):
     Query the RAG system with a question.
 
     This endpoint:
-    1. Validates question through guardrail agent
+    1. Validates input through Azure AI Content Safety
     2. Retrieves session context (previous Q&A if exists)
-    3. Retrieves relevant chunks from Azure AI Search
+    3. Runs retrieval and relevance in the configured order
     4. Identifies user intent
-    5. Generates answer using multi-agent system with conversation memory
+    5. Generates and safety-checks the answer
     6. Updates session with current Q&A
 
     Args:
@@ -390,12 +390,17 @@ async def query_documents(request: QueryRequest):
         result = rag_system.graph.invoke(initial_state)
 
         # Check if guardrail passed
-        guardrail_passed = result.get("guardrail_passed", True)
-        guardrail_reason = result.get("guardrail_reason", "")
+        if guardrail_enabled:
+            guardrail_passed = result.get("guardrail_passed", True)
+            guardrail_reason = result.get("guardrail_reason", "")
+        else:
+            guardrail_passed = True
+            guardrail_reason = "Relevance guardrail disabled."
 
         if not guardrail_passed:
             # Guardrail rejected the question
             processing_time = time.time() - start_time
+            retrieved_count = len(result.get("retrieved_chunks", []))
 
             rejection_messages = {
                 "irrelevant": "Your question doesn't appear to be related to the indexed documents. Please ask questions relevant to the available content.",
@@ -432,8 +437,11 @@ async def query_documents(request: QueryRequest):
                 session_id=session_id,
                 duration=processing_time,
                 guardrail_passed=False,
-                agents_executed=["GuardrailAgent"],
-                chunks_retrieved=0,
+                agents_executed=(
+                    ["GuardrailAgent"] if rag_system.guardrail_before_retrieval
+                    else ["SupervisorRetrievalAgent", "GuardrailAgent"]
+                ),
+                chunks_retrieved=retrieved_count,
                 success=True,  # Request succeeded, just rejected by guardrail
                 error=None
             )
@@ -563,13 +571,21 @@ async def query_documents(request: QueryRequest):
         )
 
         # Log request complete for successful processing
+        agents_executed = ["SupervisorRetrievalAgent"]
+        if rag_system.guardrail_before_retrieval:
+            agents_executed.insert(0, "GuardrailAgent")
+        elif guardrail_enabled:
+            agents_executed.append("GuardrailAgent")
+        agents_executed.extend([
+            "IntentIdentifierAgent",
+            "AnswerGeneratorAgent",
+        ])
         log_request_complete(
             request_id=request_id,
             session_id=session_id,
             duration=processing_time,
             guardrail_passed=True,
-            agents_executed=["GuardrailAgent", "SupervisorRetrievalAgent",
-                           "IntentIdentifierAgent", "AnswerGeneratorAgent"],
+            agents_executed=agents_executed,
             chunks_retrieved=len(retrieved_chunks_info),
             success=True,
             error=None

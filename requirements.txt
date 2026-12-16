@@ -6,15 +6,17 @@ applicationinsights==0.11.10
 opencensus-ext-azure==1.1.13
 
 # LangChain and AI - using compatible versions
-langchain>=0.1.0,<0.2.0
-langchain-openai>=0.0.2,<0.1.0
-langchain-core>=0.1.10,<0.2.0
+langchain>=0.2.17,<0.3.0
+langchain-community>=0.2.19,<0.3.0
+langchain-openai>=0.1.25,<0.2.0
+langchain-core>=0.2.43,<0.3.0
+packaging>=24.0,<25.0
 langgraph>=0.0.20,<0.1.0
 openai>=1.6.1,<2.0.0
 
 # FastAPI and Web
 fastapi>=0.108.0,<0.110.0
-uvicorn[standard]>=0.25.0,<0.30.0
+uvicorn[standard]>=0.31.1,<1.0.0
 python-multipart>=0.0.6,<0.1.0
 pydantic>=2.5.3,<3.0.0
 pydantic-settings>=2.1.0,<3.0.0

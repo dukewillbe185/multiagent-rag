@@ -153,7 +153,7 @@ def test_retrieval(query: str, top_k: int, logger):
         sys.exit(1)
 
 
-def test_query(question: str, top_k: int, logger):
+def test_query(question: str, top_k: int, logger, *, show_workflow: bool = False):
     """
     Test multi-agent query.
 
@@ -169,7 +169,7 @@ def test_query(question: str, top_k: int, logger):
 
     try:
         rag_system = MultiAgentRAG(top_k=top_k)
-        response = rag_system.query(question)
+        response = rag_system.query(question, show_workflow=show_workflow)
 
         logger.info("\n" + "=" * 60)
         logger.info("RESPONSE")
@@ -285,6 +285,9 @@ Examples:
     query_parser = subparsers.add_parser("query", help="Test multi-agent query")
     query_parser.add_argument("question", help="User question")
     query_parser.add_argument("--top-k", type=int, default=5, help="Number of chunks (default: 5)")
+    query_parser.add_argument(
+        "--show-workflow", action="store_true", help="Print the LangGraph nodes executed for this query"
+    )
 
     # Index command
     index_parser = subparsers.add_parser("index", help="Manage search index")
@@ -316,7 +319,7 @@ Examples:
         test_retrieval(args.query, args.top_k, logger)
 
     elif args.command == "query":
-        test_query(args.question, args.top_k, logger)
+        test_query(args.question, args.top_k, logger, show_workflow=args.show_workflow)
 
     elif args.command == "index":
         manage_index(args.action, logger)

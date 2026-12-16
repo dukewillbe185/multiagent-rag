@@ -38,17 +38,20 @@ app = FastAPI(
     ## Architecture
 
     The system uses a 4-agent workflow powered by LangGraph:
-    1. **Guardrail Agent** - Validates that the question is relevant/safe; rejects it
-       early and skips the rest of the workflow if not
-    2. **Supervisor Retrieval Agent** - Retrieves relevant document chunks
+    1. **Supervisor Retrieval Agent** - Retrieves relevant document chunks
+    2. **Guardrail Agent** - Validates relevance against the retrieved evidence
+       and skips downstream generation when unrelated
     3. **Intent Identifier Agent** - Identifies user's question intent
     4. **Answer Generator Agent** - Generates comprehensive answers
+
+    This is the default `current` mode. `RAG_RELEVANCE_MODE=previous` puts
+    the relevance guardrail before retrieval. It uses the question and available conversation context.
 
     ## Safety Guardrails
 
     Azure AI Content Safety wraps the agent workflow on both sides:
 
-    `question -> input guardrail -> [4-agent workflow] -> answer -> output guardrail -> user`
+    `question -> input guardrail -> LangGraph workflow -> output guardrail -> user`
 
     - **Input guardrail** - Text moderation (Hate / SelfHarm / Sexual / Violence) plus
       Prompt Shields (jailbreak / prompt-injection), run before any LLM work. A hit
